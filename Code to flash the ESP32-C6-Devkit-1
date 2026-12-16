@@ -1,0 +1,117 @@
+esphome:
+  name: lokaal-5
+  friendly_name: lokaal-5
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+# =============================
+# LOGGER
+# =============================
+logger:
+  level: DEBUG
+  hardware_uart: UART0
+  baud_rate: 115200
+
+# =============================
+# HEARTBEAT + RADAR STATUS
+# =============================
+interval:
+  - interval: 10s
+    then:
+      - logger.log:
+          level: INFO
+          format: "I AM ALIVE"
+
+      - logger.log:
+          level: INFO
+          format: "Radar status: %s"
+          args:
+            - '(!id(aanwezigheid_radar).has_state() ? "NO DATA" : (id(aanwezigheid_radar).state ? "PRESENT" : "NOT PRESENT"))'
+
+# =============================
+# ZIGBEE END DEVICE
+# =============================
+zigbee:
+  id: zb
+  router: false
+
+  on_start:
+    then:
+      - logger.log: "Zigbee stack gestart, probeer netwerk te joinen..."
+
+  on_join:
+    then:
+      - logger.log:
+          format: "Zigbee: %s"
+          args: ['x ? "nieuw netwerk gejoined" : "opnieuw verbonden (rejoin)"']
+
+# =============================
+# SEN0609 C4001 RADAR - UART
+# =============================
+uart:
+  id: c4001_uart
+  tx_pin: GPIO6
+  rx_pin: GPIO7
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+dfrobot_sen0609:
+  id: radar
+  uart_id: c4001_uart
+  model: SEN0609
+  mode: presence
+
+# =============================
+# SCD30 - I2C
+# =============================
+i2c:
+  - id: i2c_1
+    sda: GPIO23
+    scl: GPIO22
+    frequency: 50kHz
+    scan: true
+
+# =============================
+# BINARY SENSORS
+# =============================
+binary_sensor:
+  - platform: dfrobot_sen0609
+    dfrobot_sen0609_id: radar
+
+    has_target:
+      name: "Aanwezigheid"
+      id: aanwezigheid_radar
+      device_class: occupancy
+      report: force
+
+# =============================
+# MEASUREMENT SENSORS
+# =============================
+sensor:
+
+  # SCD30: CO2, humidity and temperature
+  - platform: scd30
+    id: sensor_scd30_1
+    i2c_id: i2c_1
+    address: 0x61
+    update_interval: 10s
+
+    co2:
+      name: "CO2"
+      id: sensor_scd30_1_co2
+      report: force
+
+    humidity:
+      name: "Humidity"
+      id: sensor_scd30_1_humidity
+      report: force
+
+    temperature:
+      name: "Temperatuur"
+      id: sensor_scd30_1_temperature
+      report: force
