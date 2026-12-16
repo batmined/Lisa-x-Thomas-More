@@ -1,0 +1,28 @@
+# Vertrouwelijke gegevens
+secrets.yaml
+.env
+.env.*
+*emergency_kit*
+*.key
+
+# Home Assistant
+.storage/
+.cloud/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.tar
+
+# ESPHome
+.esphome/
+.pio/
+build/
+*.bin
+
+# Tijdelijke bestanden
+__pycache__/
+*.tmp
+Thumbs.db
+.DS_Store
